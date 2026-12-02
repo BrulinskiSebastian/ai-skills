@@ -8,7 +8,10 @@ cache="$root/.cache"
 lockfile="$root/skills.lock.json"
 destination="$HOME/.agents/skills"
 codex_home="${CODEX_HOME:-$HOME/.codex}"
-with_instructions=false
+instructions_source="$root/AGENTS.md"
+instructions_target="$codex_home/AGENTS.md"
+instructions_action=create
+instructions_before=''
 name_pattern='^[a-z0-9]+(-[a-z0-9]+)*$'
 path_pattern='^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'
 commit_pattern='^[0-9a-f]{40}$'
@@ -21,9 +24,9 @@ fail() {
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h|--help)
-            printf 'Usage: %s [--destination DIRECTORY] [--with-instructions]\n' "$0"
+            printf 'Usage: %s [--destination DIRECTORY]\n' "$0"
             printf 'Default skill destination: %s\n' "$HOME/.agents/skills"
-            printf 'Instructions destination with --with-instructions: %s\n' "$codex_home/AGENTS.md"
+            printf 'Instructions destination: %s\n' "$instructions_target"
             exit 0
             ;;
         --destination)
@@ -31,43 +34,81 @@ while [[ $# -gt 0 ]]; do
             destination=$2
             shift
             ;;
-        --with-instructions) with_instructions=true ;;
         *) fail 'Use --help for usage.' ;;
     esac
     shift
 done
 
-check_instructions() {
-    local source="$root/AGENTS.md"
-    local target="$codex_home/AGENTS.md"
+choose_instructions_action() {
     local override="$codex_home/AGENTS.override.md"
-    [[ -s $source ]] || fail "Instructions are missing or empty: $source"
-    if [[ -s $override ]] && ! cmp -s -- "$source" "$override"; then
-        fail "Active override takes precedence: $override. Review it before installing instructions."
+    local source_size choice
+    [[ -s $instructions_source ]] || fail "Instructions are missing or empty: $instructions_source"
+    if [[ -s $override ]]; then
+        printf 'Codex loads this override before AGENTS.md: %s\n' "$override" >&2
     fi
-    if [[ -e $target || -L $target ]]; then
-        [[ -f $target ]] && cmp -s -- "$source" "$target" ||
-            fail "Existing instructions differ: $target. Merge the changes manually."
+    if [[ ! -e $instructions_target && ! -L $instructions_target ]]; then return; fi
+    [[ -f $instructions_target ]] || fail "Expected a regular instructions file: $instructions_target"
+
+    source_size=$(wc -c < "$instructions_source")
+    if tail -c "$((source_size))" -- "$instructions_target" | cmp -s -- "$instructions_source" -; then
+        printf 'Current repository instructions are already installed: %s\n' "$instructions_target"
+        instructions_action=skip
+        return
     fi
+
+    [[ -t 0 ]] || fail "Existing instructions differ: $instructions_target. Run the installer in a terminal to choose how to proceed."
+    instructions_before=$(shasum -a 256 < "$instructions_target")
+    printf 'Existing instructions differ: %s\n' "$instructions_target" >&2
+    if [[ -L $instructions_target ]]; then
+        printf 'Overwrite and append replace this symbolic link with a regular file.\n' >&2
+    fi
+    printf '  1) Overwrite with the repository instructions (back up the existing file)\n' >&2
+    printf '  2) Skip and keep the existing instructions\n' >&2
+    printf '  3) Append the repository instructions (back up the existing file)\n' >&2
+    while true; do
+        printf 'Choose [1/2/3]: ' >&2
+        IFS= read -r choice || fail 'No instructions option selected.'
+        case "$choice" in
+            1) instructions_action=overwrite; return ;;
+            2) instructions_action=skip; printf 'Existing instructions kept: %s\n' "$instructions_target"; return ;;
+            3) instructions_action=append; return ;;
+            *) printf 'Enter 1, 2, or 3.\n' >&2 ;;
+        esac
+    done
 }
 
 install_instructions() (
-    local target="$codex_home/AGENTS.md" staged
-    check_instructions
-    if [[ -f $target ]]; then
-        printf 'Matching instructions kept: %s\n' "$target"
-        exit 0
-    fi
+    local staged backup
+    if [[ $instructions_action == skip ]]; then exit 0; fi
     mkdir -p -- "$codex_home"
     staged=$(mktemp "$codex_home/.ai-skills-agents.XXXXXX")
     trap 'rm -f -- "$staged"' EXIT
-    cat "$root/AGENTS.md" > "$staged"
-    # Publish the completed copy without replacing a file created concurrently.
-    ln -h -- "$staged" "$target" || fail "Could not create instructions: $target"
-    printf 'Installed instructions: %s\n' "$target"
+
+    if [[ $instructions_action == create ]]; then
+        cat "$instructions_source" > "$staged"
+        [[ ! -e $instructions_target && ! -L $instructions_target ]] || fail "Instructions appeared during installation. Run the installer again."
+        ln -h -- "$staged" "$instructions_target" || fail "Could not create instructions: $instructions_target"
+    else
+        [[ -f $instructions_target && $(shasum -a 256 < "$instructions_target") == "$instructions_before" ]] ||
+            fail 'Existing instructions changed. Run the installer again.'
+        backup=$(mktemp "$codex_home/AGENTS.md.backup.XXXXXX")
+        cp -p -- "$instructions_target" "$backup"
+        printf 'Backed up existing instructions: %s\n' "$backup"
+        cp -p -- "$backup" "$staged"
+        if [[ $instructions_action == append ]]; then
+            printf '\n\n' >> "$staged"
+            cat "$instructions_source" >> "$staged"
+        else
+            cat "$instructions_source" > "$staged"
+        fi
+        [[ $(shasum -a 256 < "$backup") == "$instructions_before" ]] && cmp -s -- "$backup" "$instructions_target" ||
+            fail 'Existing instructions changed. Run the installer again.'
+        mv -fh -- "$staged" "$instructions_target"
+    fi
+    printf 'Installed instructions: %s\n' "$instructions_target"
 )
 
-if $with_instructions; then check_instructions; fi
+choose_instructions_action
 
 names=()
 locations=()
@@ -199,4 +240,4 @@ for i in "${changes[@]}"; do
     printf 'Linked: %s\n' "$name"
 done
 
-if $with_instructions; then install_instructions; fi
+install_instructions

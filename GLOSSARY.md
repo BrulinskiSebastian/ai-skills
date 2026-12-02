@@ -1,17 +1,17 @@
-# Biblioteka skilli inżynierskich
+# Engineering skill collection
 
-Osobisty zestaw powtarzalnych praktyk inżynierskich do używania w różnych projektach.
+A personal collection of repeatable engineering workflows for use across projects.
 
-## Pojęcia
+## Terms
 
-### Skill własny
+### Original skill
 
-Skill, którego pełna treść jest utrzymywana w tej bibliotece.
+A skill whose source files are maintained in this collection.
 
-### Skill zewnętrzny
+### Third-party skill
 
-Skill utrzymywany przez innego autora, włączony do biblioteki w konkretnej wersji źródłowej.
+A skill maintained by another author and included in this collection at a specific source revision.
 
-### Instalacja globalna
+### Global installation
 
-Udostępnienie skilla jednemu użytkownikowi we wszystkich jego lokalnych projektach Codexa.
+An installation that makes a skill available to one user across their local Codex projects.

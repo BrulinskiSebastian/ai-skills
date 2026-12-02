@@ -23,7 +23,9 @@ You need macOS 12 or later, Git, internet access for the initial download, and a
    ./scripts/install.sh
    ```
 
-3. Open a local Codex chat and type `$` to check that `grill-with-docs`, `grilling`, and `domain-modeling` are available. If `$grill-with-docs` reports that the `Skill` tool is unavailable, include `$grilling` and `$domain-modeling` directly in the same prompt and ask Codex to use them together.
+3. Open a local Codex chat and type `$` to check that `code-review`, `domain-modeling`, `grill-with-docs`, `grilling`, and `pr` are available. If `$grill-with-docs` reports that the `Skill` tool is unavailable, include `$grilling` and `$domain-modeling` directly in the same prompt and ask Codex to use them together.
+
+For `code-review`, provide a Git base such as `origin/main` and point to a relevant issue or local specification if one exists. The skill expects the project's issue tracker to be documented. If it is missing, see [the author's setup instructions](https://github.com/mattpocock/skills/blob/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/engineering/setup-matt-pocock-skills/SKILL.md) for tracker options, including local Markdown.
 
 The installer links skill directories into `~/.agents/skills`. It keeps existing copies with matching contents and reports any same-name conflicts. To switch to the collection's version after a conflict, move the conflicting copy outside `~/.agents/skills` and rerun the installer. If you move the entire checkout, move the old links out of `~/.agents/skills` before reinstalling from the new location.
 

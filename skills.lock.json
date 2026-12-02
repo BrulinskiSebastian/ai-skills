@@ -4,8 +4,10 @@
       "url": "https://github.com/mattpocock/skills.git",
       "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "paths": [
+        "skills/engineering/code-review",
         "skills/engineering/domain-modeling",
         "skills/engineering/grill-with-docs",
+        "skills/engineering/pr",
         "skills/productivity/grilling"
       ]
     }

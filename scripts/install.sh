@@ -7,6 +7,8 @@ originals="$root/skills"
 cache="$root/.cache"
 lockfile="$root/skills.lock.json"
 destination="$HOME/.agents/skills"
+codex_home="${CODEX_HOME:-$HOME/.codex}"
+with_instructions=false
 name_pattern='^[a-z0-9]+(-[a-z0-9]+)*$'
 path_pattern='^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'
 commit_pattern='^[0-9a-f]{40}$'
@@ -16,19 +18,56 @@ fail() {
     exit 1
 }
 
-case "${1:-}" in
-    '') [[ $# -eq 0 ]] || fail 'Use --help for usage.' ;;
-    -h|--help)
-        printf 'Usage: %s [--destination DIRECTORY]\n' "$0"
-        printf 'Default destination: %s\n' "$destination"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help)
+            printf 'Usage: %s [--destination DIRECTORY] [--with-instructions]\n' "$0"
+            printf 'Default skill destination: %s\n' "$HOME/.agents/skills"
+            printf 'Instructions destination with --with-instructions: %s\n' "$codex_home/AGENTS.md"
+            exit 0
+            ;;
+        --destination)
+            [[ $# -ge 2 && -n $2 && $2 != --* ]] || fail 'Provide a directory after --destination.'
+            destination=$2
+            shift
+            ;;
+        --with-instructions) with_instructions=true ;;
+        *) fail 'Use --help for usage.' ;;
+    esac
+    shift
+done
+
+check_instructions() {
+    local source="$root/AGENTS.md"
+    local target="$codex_home/AGENTS.md"
+    local override="$codex_home/AGENTS.override.md"
+    [[ -s $source ]] || fail "Instructions are missing or empty: $source"
+    if [[ -s $override ]] && ! cmp -s -- "$source" "$override"; then
+        fail "Active override takes precedence: $override. Review it before installing instructions."
+    fi
+    if [[ -e $target || -L $target ]]; then
+        [[ -f $target ]] && cmp -s -- "$source" "$target" ||
+            fail "Existing instructions differ: $target. Merge the changes manually."
+    fi
+}
+
+install_instructions() (
+    local target="$codex_home/AGENTS.md" staged
+    check_instructions
+    if [[ -f $target ]]; then
+        printf 'Matching instructions kept: %s\n' "$target"
         exit 0
-        ;;
-    --destination)
-        [[ $# -eq 2 && -n $2 ]] || fail 'Provide one directory after --destination.'
-        destination=$2
-        ;;
-    *) fail 'Use --help for usage.' ;;
-esac
+    fi
+    mkdir -p -- "$codex_home"
+    staged=$(mktemp "$codex_home/.ai-skills-agents.XXXXXX")
+    trap 'rm -f -- "$staged"' EXIT
+    cat "$root/AGENTS.md" > "$staged"
+    # Publish the completed copy without replacing a file created concurrently.
+    ln -h -- "$staged" "$target" || fail "Could not create instructions: $target"
+    printf 'Installed instructions: %s\n' "$target"
+)
+
+if $with_instructions; then check_instructions; fi
 
 names=()
 locations=()
@@ -159,3 +198,5 @@ for i in "${changes[@]}"; do
     fi
     printf 'Linked: %s\n' "$name"
 done
+
+if $with_instructions; then install_instructions; fi

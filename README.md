@@ -4,7 +4,7 @@ A personal, project-agnostic collection of software engineering skills. Install 
 
 ## Install on a new Mac
 
-You need Git, Python 3.9 or newer, internet access for the initial download, and access to the private `BrulinskiSebastian/ai-skills` repository. The commands below use the GitHub CLI (`gh`).
+You need macOS 12 or later, Git, internet access for the initial download, and access to the private `BrulinskiSebastian/ai-skills` repository. The commands below use the GitHub CLI (`gh`).
 
 1. Sign in with the GitHub account that has access. On a fresh machine, configure Git to use the GitHub CLI for HTTPS authentication.
 
@@ -20,7 +20,7 @@ You need Git, Python 3.9 or newer, internet access for the initial download, and
    cd ~/Developer
    gh repo clone BrulinskiSebastian/ai-skills
    cd ai-skills
-   python3 scripts/install.py
+   ./scripts/install.sh
    ```
 
 3. Open a local Codex chat and type `$` to check that `grill-with-docs`, `grilling`, and `domain-modeling` are available. If `$grill-with-docs` reports that the `Skill` tool is unavailable, include `$grilling` and `$domain-modeling` directly in the same prompt and ask Codex to use them together.
@@ -30,7 +30,7 @@ The installer links skill directories into `~/.agents/skills`. It keeps existing
 To try the installer without changing your global skills, run this from the checkout:
 
 ```bash
-python3 scripts/install.py --destination "$(mktemp -d)"
+./scripts/install.sh --destination "$(mktemp -d)"
 ```
 
 ## Update an existing installation
@@ -39,7 +39,7 @@ From the `ai-skills` checkout, pull the latest commit and run the installer agai
 
 ```bash
 git pull --ff-only
-python3 scripts/install.py
+./scripts/install.sh
 ```
 
 Changes to an already linked original skill are available through its link. Rerunning the installer links new skills and switches managed links to newly pinned versions. Downloaded third-party skills are cached per revision in `.cache/`.

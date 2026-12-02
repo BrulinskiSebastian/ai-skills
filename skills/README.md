@@ -11,4 +11,4 @@ description: Review a code change for correctness and regressions before it is s
 Review the diff and relevant tests. Report actionable findings with file locations.
 ```
 
-Keep any supporting references, examples, and scripts in the same skill directory. Run `python3 scripts/install.py` from the repository root to link the new skill, then commit the skill directory to keep it portable. Third-party sources and their pinned revisions are tracked in [skills.lock.json](../skills.lock.json).
+Keep any supporting references, examples, and scripts in the same skill directory. Run `./scripts/install.sh` from the repository root to link the new skill, then commit the skill directory to keep it portable. Third-party sources and their pinned revisions are tracked in [skills.lock.json](../skills.lock.json).
